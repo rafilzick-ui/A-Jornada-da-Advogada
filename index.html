@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Jornada da Advogada — Parte 2</title>
+<style>
+:root{--navy:#111d35;--gold:#f4c66a;--cream:#fff8e9;--pink:#f6b8c8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#263a5d,#10182a 70%);color:var(--cream);font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;padding:18px}
+.wrap{width:min(920px,100%);text-align:center}
+h1{font-family:Georgia,serif;color:var(--gold);font-size:clamp(2rem,5vw,3.4rem);margin:0 0 6px}
+.sub{opacity:.85;margin:0 0 18px}
+.gamebox{position:relative;background:linear-gradient(#dcecff 0 68%,#c9d9b9 68%);border:4px solid var(--gold);border-radius:18px;overflow:hidden;box-shadow:0 18px 55px #0008}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+.panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:#10182acc;backdrop-filter:blur(4px)}
+.card{max-width:570px;background:#fff8e9;color:#17233b;border:3px solid var(--gold);border-radius:18px;padding:clamp(18px,4vw,32px);box-shadow:0 12px 35px #0005}
+.card h2{font-family:Georgia,serif;color:#17233b;margin:0 0 10px;font-size:clamp(1.5rem,4vw,2.2rem)}
+.card p{line-height:1.55;margin:8px 0 16px}
+button{border:0;border-radius:999px;background:#b33155;color:white;font-weight:800;padding:13px 25px;font-size:1rem;cursor:pointer;box-shadow:0 4px 0 #79213a}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #79213a}
+.hud{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;background:#10182a;color:#fff;font-weight:800}
+.hint{font-size:.9rem;opacity:.85;margin:12px 0}
+.hidden{display:none!important}
+.final{max-height:90vh;overflow:auto}
+.heart{font-size:2rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⚖️ A JORNADA DA ADVOGADA</h1>
+  <p class="sub">Parte 2 — O exame mais difícil da carreira: sobreviver à rotina!</p>
+  <div class="gamebox">
+    <div class="hud"><span>⏱️ TEMPO: <span id="time">30</span>s</span><span>🏛️ PROCESSOS DESVIADOS: <span id="score">0</span></span></div>
+    <canvas id="game" width="900" height="390" aria-label="Jogo de corrida da advogada"></canvas>
+    <div class="panel" id="start">
+      <div class="card">
+        <h2>Missão: sobreviver à advocacia!</h2>
+        <p>Parabéns, doutora! Mas antes de receber sua homenagem, você terá que provar que consegue sobreviver a <b>30 segundos</b> na advocacia.</p>
+        <p>Desvie de prazos vencidos, pilhas de processos e outros perigos da profissão. Nem todo processo tem final feliz!</p>
+        <p><b>Como jogar:</b> no computador, aperte <b>ESPAÇO</b> ou <b>↑</b>. No celular, basta <b>tocar na tela</b> para pular.</p>
+        <button id="startBtn">ACEITO O DESAFIO!</button>
+      </div>
+    </div>
+    <div class="panel hidden" id="end">
+      <div class="card">
+        <h2 id="endTitle">Missão cumprida!</h2>
+        <p id="endText"></p>
+        <button id="retryBtn">TENTAR NOVAMENTE</button>
+      </div>
+    </div>
+    <div class="panel hidden" id="message">
+      <div class="card final">
+        <div class="heart">💗⚖️🎂</div>
+        <h2>Feliz aniversário, doutora!</h2>
+        <p>Hoje é dia de celebrar uma pessoa muito especial, por quem tenho um carinho enorme. Gosto muito de você, exatamente desse seu jeitinho de senhorinha — e posso dizer com propriedade: quem nasce no dia <b>17/12</b> já vem ao mundo com uma certa experiência acumulada e opiniões muito bem fundamentadas! 😂</p>
+        <p>Brincadeiras à parte, fico muito feliz por ver você conquistando seus objetivos e agora realizando também essa vitória tão importante. Que essa nova fase seja cheia de oportunidades, realizações e muito sucesso.</p>
+        <p>Que nunca faltem motivos para sorrir, coragem para enfrentar os desafios e paciência para lidar com clientes que acham que “é só uma perguntinha”. Que você tenha sempre bons argumentos, prazos generosos e juízes de bom humor!</p>
+        <p><b>Torço muito por você, pela sua felicidade e por todo o sucesso que ainda vai conquistar. Você merece demais!</b></p>
+        <p>Um feliz aniversário! ❤️</p>
+        <p style="font-size:.82rem;opacity:.7">P.S.: Se precisar de testemunha, meu depoimento é favorável. Mas não me chama para audiência às 7h. 😂</p>
+        <button id="closeBtn">VIVA A DOUTORA! 🥂</button>
+      </div>
+    </div>
+  </div>
+  <p class="hint">Dica: computador — use ESPAÇO ou ↑ · celular — toque na tela para pular.</p>
+</div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let running=false,started=false,elapsed=0,last=0,score=0,speed=3.2,obstacles=[],particles=[],phraseTimer=0,currentPhrase='',spawn=0;
+const ground=300;
+const phrases=['“Excelência, pela ordem!”','“Conforme jurisprudência do grupo da família...”','“Doutora, o prazo era ontem!”','“Cliente: é só uma perguntinha!”','“Indeferido! Mas seguimos tentando!”','“Junto aos autos… minha sanidade.”','“O réu é o boleto que vence hoje.”','“Protesto! Contra acordar cedo.”','“A tese é boa. O café é essencial.”'];
+const blocks=['PRAZO VENCIDO','INDEFERIDO','AUDIÊNCIA 7H','PILHA DE AUTOS','CLIENTE: “URGENTE”','CUSTAS PROCESSUAIS'];
+const player={x:105,y:ground-58,w:42,h:58,vy:0,jumping:false,jumpCount:0};
+function reset(){elapsed=0;score=0;speed=3.2;obstacles=[];particles=[];spawn=0;phraseTimer=0;currentPhrase='';player.y=ground-player.h;player.vy=0;player.jumping=false;player.jumpCount=0;$('time').textContent='30';$('score').textContent='0';}
+function jump(){if(running&&player.jumpCount<2){player.vy=player.jumpCount===0?-16:-14;player.jumping=true;player.jumpCount++;}}
+function drawLawyer(){ctx.save();ctx.translate(player.x,player.y);
+ // robe
+ ctx.fillStyle='#202a42';ctx.beginPath();ctx.moveTo(7,20);ctx.lineTo(35,20);ctx.lineTo(43,58);ctx.lineTo(0,58);ctx.closePath();ctx.fill();
+ // face
+ ctx.fillStyle='#f1c7a5';ctx.beginPath();ctx.arc(21,13,13,0,Math.PI*2);ctx.fill();
+ // hair
+ ctx.fillStyle='#49352d';ctx.beginPath();ctx.arc(21,9,13,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(8,8,5,15);ctx.fillRect(29,8,5,15);
+ // collar
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(15,21);ctx.lineTo(21,31);ctx.lineTo(27,21);ctx.closePath();ctx.fill();
+ // folder
+ ctx.fillStyle='#b77b37';ctx.fillRect(27,33,18,15);ctx.fillStyle='#f4d49c';ctx.fillRect(30,36,12,2);
+ // legs
+ ctx.strokeStyle='#17233b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(12,55);ctx.lineTo(9,63);ctx.moveTo(31,55);ctx.lineTo(34,63);ctx.stroke();
+ ctx.restore();
+}
+function drawObstacle(o){ctx.save();ctx.translate(o.x,ground-o.h);
+ctx.fillStyle=o.color;ctx.strokeStyle='#5a2435';ctx.lineWidth=2;ctx.fillRect(0,0,o.w,o.h);ctx.strokeRect(0,0,o.w,o.h);
+ctx.fillStyle='#fff8e9';ctx.font='bold 11px system-ui';ctx.textAlign='center';
+const words=o.label.split(' ');let line='',lines=[];for(const word of words){let test=line?line+' '+word:word;if(ctx.measureText(test).width>o.w-8){lines.push(line);line=word}else line=test}if(line)lines.push(line);
+lines.forEach((t,i)=>ctx.fillText(t,o.w/2,o.h/2+(i-(lines.length-1)/2)*13+4, o.w-6));
+ctx.restore();}
+function draw(){ctx.clearRect(0,0,900,390);
+ // clouds
+ ctx.fillStyle='#fff';[[120,70],[420,95],[700,55]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,18,0,7);ctx.arc(x+20,y-8,23,0,7);ctx.arc(x+43,y,17,0,7);ctx.fill()});
+ // courthouse silhouette
+ ctx.fillStyle='#a9bdd0';ctx.fillRect(640,175,210,125);ctx.fillStyle='#8da6bc';ctx.beginPath();ctx.moveTo(625,175);ctx.lineTo(745,115);ctx.lineTo(865,175);ctx.fill();for(let x=660;x<850;x+=45){ctx.fillRect(x,190,12,110)}
+ // ground
+ ctx.fillStyle='#77916b';ctx.fillRect(0,ground,900,90);ctx.fillStyle='#52694d';ctx.fillRect(0,ground,900,5);
+ for(let x=0;x<900;x+=45){ctx.fillStyle='#a4b98c';ctx.fillRect((x-(elapsed*speed*8)%45),ground+25,18,3)}
+ drawLawyer();obstacles.forEach(drawObstacle);
+ if(phraseTimer>0){ctx.fillStyle='#14213a';ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillText(currentPhrase,450,45)}
+ ctx.fillStyle='#24334a';ctx.font='bold 14px system-ui';ctx.textAlign='left';ctx.fillText('TRIBUNAL DE JUSTIÇA DOS DESAFIOS',18,25);
+}
+function finish(win){running=false;$('end').classList.remove('hidden');$('endTitle').textContent=win?'🏆 Excelência, missão cumprida!':'⚖️ A advocacia venceu esta rodada!';
+$('endText').textContent=win?'Você sobreviveu a 30 segundos de prazos, clientes e decisões inesperadas. Sua homenagem está liberada!':'Até as melhores advogadas precisam de intervalo. Respire, tome um café e tente novamente!';if(win){$('end').classList.add('hidden');$('message').classList.remove('hidden')}}
+function loop(ts){if(!running)return;let dt=Math.min((ts-last)/1000,.04);last=ts;elapsed+=dt;speed=3.2+Math.min(elapsed*.025,.8);player.vy+=30*dt;player.y+=player.vy;if(player.y>=ground-player.h){player.y=ground-player.h;player.vy=0;player.jumping=false;player.jumpCount=0}
+spawn-=dt;if(spawn<=0){let label=blocks[Math.floor(Math.random()*blocks.length)],w=Math.max(68,Math.min(108,label.length*6.3));obstacles.push({x:920,w,h:28+Math.random()*10,label,color:['#9e3f55','#465d83','#9a6b35'][Math.floor(Math.random()*3)]});spawn=2.1+Math.random()*1.0}
+obstacles.forEach(o=>o.x-=speed*60*dt);obstacles=obstacles.filter(o=>o.x+o.w>0);
+for(const o of obstacles){if(player.x+player.w-15>o.x&&player.x+13<o.x+o.w&&player.y+player.h-14>ground-o.h){finish(false);return}}
+score=Math.floor(elapsed*2.2);$('score').textContent=score;$('time').textContent=Math.max(0,Math.ceil(30-elapsed));
+phraseTimer-=dt;if(phraseTimer<=0&&Math.random()<.025){currentPhrase=phrases[Math.floor(Math.random()*phrases.length)];phraseTimer=1.8}
+draw();if(elapsed>=30){finish(true);return}requestAnimationFrame(loop)}
+function start(){reset();$('start').classList.add('hidden');$('end').classList.add('hidden');$('message').classList.add('hidden');running=true;started=true;last=performance.now();requestAnimationFrame(loop)}
+$('startBtn').addEventListener('click',start);$('retryBtn').addEventListener('click',start);
+$('closeBtn').addEventListener('click',()=>{$('message').classList.add('hidden');$('start').classList.remove('hidden')});
+window.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump()}});
+canvas.addEventListener('pointerdown',jump);
+draw();
+</script>
+</body>
+</html>
